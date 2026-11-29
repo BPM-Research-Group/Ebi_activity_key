@@ -2,7 +2,7 @@ use crate::Activity;
 use fnv::FnvBuildHasher;
 use std::{
     borrow::Borrow,
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, hash_map::Iter},
     fmt::{Debug, Display},
 };
 
@@ -60,6 +60,11 @@ impl<'a> ActivityKey {
     /// Returns the activity labels in the key.
     pub fn labels(&self) -> impl Iterator<Item = &String> {
         self.name2activity.keys()
+    }
+
+    /// Returns an iterator over the labels and activities.
+    pub fn iter(&self) -> Iter<'_, String, Activity> {
+        self.name2activity.iter()
     }
 
     /// Turns a trace of [String]s into a trace of activities.

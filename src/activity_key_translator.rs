@@ -1,3 +1,5 @@
+use intmap::IntMap;
+
 use crate::{Activity, ActivityKey};
 
 /// Allows for the translation between two [ActivityKey]s.
@@ -18,46 +20,55 @@ use crate::{Activity, ActivityKey};
 /// ```
 ///
 /// To translate an entire struct, it is preferable to use [crate::TranslateActivityKey::translate_using_activity_key()] if that is supported.
+#[derive(Debug, Clone)]
 pub struct ActivityKeyTranslator {
-    from2to: Vec<Activity>,
+    map: IntMap<Activity, Activity>,
 }
 
 impl ActivityKeyTranslator {
     /// Creates a translator to translate activities of `from` into `to`.
     pub fn new(from: &ActivityKey, to: &mut ActivityKey) -> Self {
-        let mut from2to = vec![];
+        let mut map = IntMap::default();
 
-        for label_from in from.labels() {
-            let index_to = to.process_activity(label_from);
-            from2to.push(index_to);
+        for (label_from, activity_from) in from.iter() {
+            let activity_to = to.process_activity(label_from);
+            map.insert(*activity_from, activity_to);
         }
 
-        Self { from2to }
+        Self { map }
     }
 
     /// Translates a single activity.
-    pub fn translate_activity(&self, activity: &Activity) -> Activity {
-        self.from2to[activity.id]
+    ///
+    /// May panic if the [Activity] is not in the translator.
+    pub fn translate_activity(&self, activity: Activity) -> Activity {
+        *self.map.get(activity).unwrap()
     }
 
     /// Translates a single activity in-place.
+    ///
+    /// May panic if the [Activity] is not in the translator.
     pub fn translate_activity_mut(&self, activity: &mut Activity) {
-        *activity = self.from2to[activity.id]
+        *activity = *self.map.get(*activity).unwrap();
     }
 
     /// Translates all activities of a trace.
+    ///
+    /// May panic if the one of the [Activity]s is not in the translator.
     pub fn translate_trace(&self, trace: &[Activity]) -> Vec<Activity> {
         let mut result = Vec::with_capacity(trace.len());
         for from in trace {
-            result.push(self.from2to[from.id]);
+            result.push(*self.map.get(*from).unwrap());
         }
         result
     }
 
     /// Translate all activities of a trace in-place.
+    ///
+    /// May panic if the [Activity] is not in the translator.
     pub fn translate_trace_mut(&self, trace: &mut [Activity]) {
         trace
             .iter_mut()
-            .for_each(|event| *event = self.translate_activity(event));
+            .for_each(|event| self.translate_activity_mut(event));
     }
 }
