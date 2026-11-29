@@ -173,9 +173,9 @@ impl<'a> ActivityKey {
         &self.activity2name[activity.id]
     }
 
-    /// Transforms a label into an [Activity], potentially adding it to the key.
+    /// Transforms a label into an [Activity], and adds it to the key if necessary.
     #[cfg(any(test, doctest, feature = "testactivities"))]
-    pub fn process_activity(&mut self, activity: &str) -> Activity {
+    pub fn label_to_activity(&mut self, activity: &str) -> Activity {
         match self.name2activity.get(activity) {
             Some(index) => *index,
             None => {
@@ -191,9 +191,9 @@ impl<'a> ActivityKey {
         }
     }
 
-    /// Transforms a label into an [Activity], potentially adding it to the key.
+    /// Transforms a label into an [Activity], and adds it to the key if necessary.
     #[cfg(not(any(test, doctest, feature = "testactivities")))]
-    pub fn process_activity(&mut self, activity: &str) -> Activity {
+    pub fn label_to_activity(&mut self, activity: &str) -> Activity {
         match self.name2activity.get(activity) {
             Some(index) => *index,
             None => {
@@ -209,11 +209,13 @@ impl<'a> ActivityKey {
     }
 
     /// Attempts to transform a label into an [Activity], and returns None if it is not in the key.
-    pub fn try_process_activity(&self, activity: &str) -> Option<Activity> {
+    pub fn try_label_to_activity(&self, activity: &str) -> Option<Activity> {
         self.name2activity.get(activity).copied()
     }
 
-    /// Given an id of an [Activity] in the map, returns the Activity.
+    /// Given an id of an [Activity] in the map, returns the [Activity].
+    ///
+    /// The result is unspecified if the [Activity] is not in the map.
     #[cfg(any(test, doctest, feature = "testactivities"))]
     pub fn id_to_activity(&self, activity_id: usize) -> Activity {
         Activity {
@@ -321,7 +323,7 @@ mod tests {
     fn activity_key_process() {
         let key1 = ActivityKey::default();
         let mut key2 = ActivityKey::default();
-        let a2 = key2.process_activity("a");
+        let a2 = key2.label_to_activity("a");
         key1.activity_to_label(&a2);
     }
 
@@ -330,16 +332,16 @@ mod tests {
     fn activity_key_equal() {
         let mut key1 = ActivityKey::default();
         let mut key2 = ActivityKey::default();
-        let a1 = key1.process_activity("a");
-        let a2 = key2.process_activity("a");
+        let a1 = key1.label_to_activity("a");
+        let a2 = key2.label_to_activity("a");
         let _ = a1 == a2;
     }
 
     #[test]
     fn activity_key() {
         let mut activity_key = ActivityKey::default();
-        let a = activity_key.process_activity("a");
-        let b = activity_key.process_activity("b");
+        let a = activity_key.label_to_activity("a");
+        let b = activity_key.label_to_activity("b");
 
         assert!(a < b);
         assert!(a < 1);
@@ -360,8 +362,8 @@ mod tests {
     fn activity_key_ord() {
         let mut activity_key1 = ActivityKey::default();
         let mut activity_key2 = ActivityKey::default();
-        let a1 = activity_key1.process_activity("a");
-        let a2 = activity_key2.process_activity("a");
+        let a1 = activity_key1.label_to_activity("a");
+        let a2 = activity_key2.label_to_activity("a");
         let _ = a1.cmp(&a2);
     }
 
@@ -370,8 +372,8 @@ mod tests {
     fn activity_key_partial_ord() {
         let mut activity_key1 = ActivityKey::default();
         let mut activity_key2 = ActivityKey::default();
-        let a1 = activity_key1.process_activity("a");
-        let a2 = activity_key2.process_activity("a");
+        let a1 = activity_key1.label_to_activity("a");
+        let a2 = activity_key2.label_to_activity("a");
         let _ = a1.partial_cmp(&a2);
     }
 }

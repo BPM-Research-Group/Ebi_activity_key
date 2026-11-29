@@ -16,7 +16,7 @@ use crate::{Activity, ActivityKey};
 /// // a_1 == a_2;
 ///
 /// let translator = ActivityKeyTranslator::new(&key_1, &mut key_2);
-/// assert_eq!(translator.translate_activity(&a_1), a_2);
+/// assert_eq!(translator.translate_activity(a_1), a_2);
 /// ```
 ///
 /// To translate an entire struct, it is preferable to use [crate::TranslateActivityKey::translate_using_activity_key()] if that is supported.
@@ -31,7 +31,7 @@ impl ActivityKeyTranslator {
         let mut map = IntMap::default();
 
         for (label_from, activity_from) in from.iter() {
-            let activity_to = to.process_activity(label_from);
+            let activity_to = to.label_to_activity(label_from);
             map.insert(*activity_from, activity_to);
         }
 
