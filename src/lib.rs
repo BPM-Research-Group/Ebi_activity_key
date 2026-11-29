@@ -22,6 +22,10 @@
 //! An [ActivityKey] contains machinery to ensure that [Activity]-s are not mixed up between [ActivityKey]s.
 //! Such ensurances are only there in testing mode, which can be triggered using the `testactivities` feature flag.
 //! When not in testing mode, these tests are compiled away.
+//! Testing mode can be enabled from other crates using the `testactivities` feature flag.
+//! 
+//! # Feature flags
+#![doc = document_features::document_features!()]
 
 mod activity;
 mod activity_key;
