@@ -8,9 +8,9 @@ use crate::{Activity, ActivityKey};
 /// ```
 /// # use ebi_activity_key::{ActivityKey, ActivityKeyTranslator};
 /// let mut key_1 = ActivityKey::default();
-/// let a_1 = key_1.process_activity("a");
+/// let a_1 = key_1.label_to_activity("a");
 /// let mut key_2 = ActivityKey::default();
-/// let a_2 = key_2.process_activity("a");
+/// let a_2 = key_2.label_to_activity("a");
 ///
 /// // the following is invalid and would yield a panic in test mode:
 /// // a_1 == a_2;

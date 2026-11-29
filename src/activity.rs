@@ -11,7 +11,7 @@ use std::{
 /// ```
 /// # use ebi_activity_key::{Activity, ActivityKey};
 /// let mut key = ActivityKey::default();
-/// let a: Activity = key.process_activity("a");
+/// let a: Activity = key.label_to_activity("a");
 /// ```
 ///
 /// An activity compiles in release mode to a usize.
@@ -35,9 +35,9 @@ impl PartialEq for Activity {
     /// ```
     /// # pub use ebi_activity_key::ActivityKey;
     /// let mut key1 = ActivityKey::default();
-    /// let a1 = key1.process_activity("a");
+    /// let a1 = key1.label_to_activity("a");
     /// let mut key2 = ActivityKey::default();
-    /// let a2 = key2.process_activity("a");
+    /// let a2 = key2.label_to_activity("a");
     ///
     /// // this should fail in test mode
     /// // a1 == a2;

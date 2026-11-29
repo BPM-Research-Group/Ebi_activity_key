@@ -13,8 +13,8 @@
 //! use ebi_activity_key::ActivityKey;
 //!
 //! let mut key = ActivityKey::default();
-//! let activity_a = key.process_activity("a");
-//! let activity_b = key.process_activity("b");
+//! let activity_a = key.label_to_activity("a");
+//! let activity_b = key.label_to_activity("b");
 //!
 //! assert_ne!(activity_a, activity_b);
 //! ```

@@ -290,10 +290,8 @@ impl<'a> ActivityKey {
 
     /// Replaces an activity label with the given label, and returns the old label.
     ///
-    /// Return an error if the activity was not yet in the key, or if the new label is already in the key.
+    /// Returns an error if the activity was not yet in the key (the key is not changed).
     /// May panic in test mode if the activity is not from this key.
-    ///
-    /// The [ActivityKey] remains untouched if an error is returned.
     pub fn replace_label(
         &mut self,
         activity: Activity,
@@ -315,11 +313,8 @@ impl<'a> ActivityKey {
 
         //check that the new label was not in the key yet, and add it if not.
         match self.name2activity.entry(label.clone()) {
-            Entry::Occupied(entry) => {
-                return Err(format!(
-                    "Label `{}` was already in the ActivityKey.",
-                    entry.key()
-                ));
+            Entry::Occupied(_) => {
+                return Ok(label);
             }
             Entry::Vacant(vacant_entry) => {
                 vacant_entry.insert(activity);
