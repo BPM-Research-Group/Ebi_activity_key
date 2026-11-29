@@ -1,97 +1,70 @@
 use crate::Activity;
-#[cfg(any(test, feature = "testactivities"))]
 use fnv::FnvBuildHasher;
 use std::{
     borrow::Borrow,
     collections::{HashMap, HashSet},
     fmt::{Debug, Display},
 };
-#[cfg(any(test, feature = "testactivities"))]
-use uuid::Uuid;
 
 #[derive(Clone, Debug)]
-#[cfg(any(test, feature = "testactivities"))]
 /// An ActivityKey provides a map String -> Activity, which compiles to a usize in release mode.
 /// There are automated tests in place to ensure an Activity is never interacting with an ActivityKey it does not belong to.
 /// ActivityKeys are assumed to reflect the model: each Activity in the ActivityKey should appear in the object, and
 /// each Activity in an object should appear in its ActivityKey.
 pub struct ActivityKey {
-    pub name2activity: HashMap<String, Activity, FnvBuildHasher>,
-    pub activity2name: Vec<String>,
-    pub next_index: usize,
-    uuid: Uuid,
+    name2activity: HashMap<String, Activity, FnvBuildHasher>,
+    activity2name: Vec<String>,
+    next_index: usize,
+
+    #[cfg(any(test, doctest, feature = "testactivities"))]
+    uuid: uuid::Uuid,
 }
 
-/// An ActivityKey provides a map String -> Activity, which compiles to a usize in release mode.
-/// There are automated tests in place to ensure an Activity is never interacting with an ActivityKey it does not belong to.
-/// ActivityKeys are assumed to reflect the model: each Activity in the ActivityKey should appear in the object, and
-/// each Activity in an object should appear in its ActivityKey.
-#[derive(Clone, Debug, Default)]
-#[cfg(not(any(test, feature = "testactivities")))]
-pub struct ActivityKey {
-    pub name2activity: HashMap<String, Activity>,
-    pub activity2name: Vec<String>,
-    pub next_index: usize,
-}
-
-#[cfg(any(test, feature = "testactivities"))]
 impl Default for ActivityKey {
+    #[cfg(any(test, doctest, feature = "testactivities"))]
     fn default() -> Self {
         Self {
             name2activity: HashMap::default(),
             activity2name: vec![],
             next_index: 0,
-            uuid: Uuid::new_v4(),
+            uuid: uuid::Uuid::new_v4(),
+        }
+    }
+
+    #[cfg(not(any(test, doctest, feature = "testactivities")))]
+    fn default() -> Self {
+        Self {
+            name2activity: HashMap::default(),
+            activity2name: vec![],
+            next_index: 0,
         }
     }
 }
 
 impl<'a> ActivityKey {
-    #[deprecated(note = "Use default() instead.")]
-    #[cfg(any(test, feature = "testactivities"))]
-    pub fn new() -> Self {
-        Self {
-            name2activity: HashMap::default(),
-            activity2name: vec![],
-            next_index: 0,
-            uuid: Uuid::new_v4(),
-        }
-    }
-
-    #[deprecated(note = "Use default() instead.")]
-    #[cfg(not(any(test, feature = "testactivities")))]
-    pub fn new() -> Self {
-        Self {
-            name2activity: HashMap::new(),
-            activity2name: vec![],
-            next_index: 0,
-        }
-    }
-
+    /// Returns the number of activities in the key.
     pub fn len(&self) -> usize {
         self.name2activity.len()
     }
 
+    /// Returns whether there are no activities in the key.
     pub fn is_empty(&self) -> bool {
         self.name2activity.is_empty()
     }
 
-    #[deprecated(note = "Use len() instead.")]
-    pub fn get_number_of_activities(&self) -> usize {
-        self.name2activity.len()
+    /// Returns the activities in the key.
+    pub fn activities(&self) -> impl Iterator<Item = &Activity> {
+        self.name2activity.values()
     }
 
-    #[deprecated(note = "Use activities() instead.")]
-    pub fn get_activities(&self) -> Vec<&Activity> {
-        self.name2activity.values().collect()
+    /// Returns the activity labels in the key.
+    pub fn labels(&self) -> impl Iterator<Item = &String> {
+        self.name2activity.keys()
     }
 
-    pub fn activities(&self) -> Vec<&Activity> {
-        self.name2activity.values().collect()
-    }
-
-    #[cfg(any(test, feature = "testactivities"))]
-    pub fn process_trace(&mut self, trace: &Vec<String>) -> Vec<Activity> {
+    /// Turns a trace of [String]s into a trace of activities.
+    #[cfg(any(test, doctest, feature = "testactivities"))]
+    pub fn process_trace(&mut self, trace: &[String]) -> Vec<Activity> {
         let mut result = vec![];
         for activity in trace {
             match self.name2activity.get(activity) {
@@ -111,8 +84,9 @@ impl<'a> ActivityKey {
         result
     }
 
-    #[cfg(not(any(test, feature = "testactivities")))]
-    pub fn process_trace(&mut self, trace: &Vec<String>) -> Vec<Activity> {
+    /// Turns a trace of [String]s into a trace of activities.
+    #[cfg(not(any(test, doctest, feature = "testactivities")))]
+    pub fn process_trace(&mut self, trace: &[String]) -> Vec<Activity> {
         let mut result = vec![];
         for activity in trace {
             match self.name2activity.get(activity) {
@@ -131,8 +105,9 @@ impl<'a> ActivityKey {
         result
     }
 
-    #[cfg(any(test, feature = "testactivities"))]
-    pub fn process_trace_ref(&mut self, trace: &Vec<&str>) -> Vec<Activity> {
+    /// Turns a trace of [str]s into a trace of activities.
+    #[cfg(any(test, doctest, feature = "testactivities"))]
+    pub fn process_trace_ref(&mut self, trace: &[&str]) -> Vec<Activity> {
         let mut result = vec![];
         for label in trace {
             match self.name2activity.get(*label) {
@@ -152,7 +127,8 @@ impl<'a> ActivityKey {
         result
     }
 
-    #[cfg(not(any(test, feature = "testactivities")))]
+    /// Turns a trace of [str]s into a trace of activities.
+    #[cfg(not(any(test, doctest, feature = "testactivities")))]
     pub fn process_trace_ref(&mut self, trace: &Vec<&str>) -> Vec<Activity> {
         let mut result = vec![];
         for label in trace {
@@ -172,17 +148,10 @@ impl<'a> ActivityKey {
         result
     }
 
-    #[deprecated(note = "Use activity_to_label() instead.")]
-    #[cfg(any(test, feature = "testactivities"))]
-    pub fn get_activity_label(&self, activity: &Activity) -> &str {
-        assert!(
-            self.uuid == activity.activity_key_uuid,
-            "cannot get activity label of activity of different activity key"
-        );
-        &self.activity2name[activity.id]
-    }
-
-    #[cfg(any(test, feature = "testactivities"))]
+    /// Returns the label of an activity.
+    ///
+    /// May panic if the activity is not in the key.
+    #[cfg(any(test, doctest, feature = "testactivities"))]
     pub fn activity_to_label(&self, activity: &Activity) -> &str {
         assert!(
             self.uuid == activity.activity_key_uuid,
@@ -191,18 +160,16 @@ impl<'a> ActivityKey {
         &self.activity2name[activity.id]
     }
 
-    #[deprecated(note = "Use activity_to_label() instead.")]
-    #[cfg(not(any(test, feature = "testactivities")))]
-    pub fn get_activity_label(&self, activity: &Activity) -> &str {
-        &self.activity2name[activity.id]
-    }
-
+    /// Returns the label of an activity.
+    ///
+    /// May panic if the activity is not in the key.
     #[cfg(not(any(test, feature = "testactivities")))]
     pub fn activity_to_label(&self, activity: &Activity) -> &str {
         &self.activity2name[activity.id]
     }
 
-    #[cfg(any(test, feature = "testactivities"))]
+    /// Transforms a label into an [Activity], potentially adding it to the key.
+    #[cfg(any(test, doctest, feature = "testactivities"))]
     pub fn process_activity(&mut self, activity: &str) -> Activity {
         match self.name2activity.get(activity) {
             Some(index) => *index,
@@ -219,7 +186,8 @@ impl<'a> ActivityKey {
         }
     }
 
-    #[cfg(not(any(test, feature = "testactivities")))]
+    /// Transforms a label into an [Activity], potentially adding it to the key.
+    #[cfg(not(any(test, doctest, feature = "testactivities")))]
     pub fn process_activity(&mut self, activity: &str) -> Activity {
         match self.name2activity.get(activity) {
             Some(index) => *index,
@@ -235,25 +203,13 @@ impl<'a> ActivityKey {
         }
     }
 
-    #[deprecated(note = "Use try_process_activity() instead.")]
-    pub fn process_activity_attempt(&self, activity: &str) -> Option<Activity> {
-        self.name2activity.get(activity).copied()
-    }
-
+    /// Attempts to transform a label into an [Activity], and returns None if it is not in the key.
     pub fn try_process_activity(&self, activity: &str) -> Option<Activity> {
         self.name2activity.get(activity).copied()
     }
 
-    #[deprecated(note = "Use id_to_activity() instead.")]
-    #[cfg(any(test, feature = "testactivities"))]
-    pub fn get_activity_by_id(&self, activity_id: usize) -> Activity {
-        Activity {
-            id: activity_id,
-            activity_key_uuid: self.uuid,
-        }
-    }
-
-    #[cfg(any(test, feature = "testactivities"))]
+    /// Given an id of an [Activity] in the map, returns the Activity.
+    #[cfg(any(test, doctest, feature = "testactivities"))]
     pub fn id_to_activity(&self, activity_id: usize) -> Activity {
         Activity {
             id: activity_id,
@@ -261,26 +217,28 @@ impl<'a> ActivityKey {
         }
     }
 
-    #[deprecated(note = "Use id_to_activity() instead.")]
-    #[cfg(not(any(test, feature = "testactivities")))]
-    pub fn get_activity_by_id(&self, activity_id: usize) -> Activity {
-        Activity { id: activity_id }
-    }
-
-    #[cfg(not(any(test, feature = "testactivities")))]
+    /// Given a usize identifier of an [Activity] in the map, returns the Activity.
+    #[cfg(not(any(test, doctest, feature = "testactivities")))]
     pub fn id_to_activity(&self, activity_id: usize) -> Activity {
         Activity { id: activity_id }
     }
 
-    #[deprecated(note = "Use activity_to_id() instead.")]
-    pub fn get_id_from_activity(&self, activity: impl Borrow<Activity>) -> usize {
-        activity.borrow().id
-    }
-
+    /// Returns the usize identifier of an [Activity].
+    ///
+    /// In test mode, may panic if the [Activity] belongs to a different [ActivityKey];
     pub fn activity_to_id(&self, activity: impl Borrow<Activity>) -> usize {
+        #[cfg(any(test, doctest, feature = "testactivities"))]
+        if activity.borrow().activity_key_uuid != self.uuid {
+            panic!("Activity does not belong to this ActivityKey.");
+        }
+
         activity.borrow().id
     }
 
+    /// Given a trace of activities, returns a trace of activity labels.
+    ///
+    /// May panic if the trace contains [Activity]s that are not in the key.
+    #[deprecated(note = "Use `trace_to_trace_of_labels` instead.")]
     pub fn deprocess_trace(&self, trace: &[Activity]) -> Vec<&str> {
         trace
             .iter()
@@ -288,17 +246,48 @@ impl<'a> ActivityKey {
             .collect()
     }
 
-    pub fn deprocess_set(&'a self, set: &HashSet<Vec<Activity>>) -> HashSet<Vec<&'a str>> {
-        set.iter()
-            .map(|trace| self.deprocess_trace(trace))
+    /// Given a trace of [Activity]s, returns a trace of activity labels.
+    ///
+    /// May panic if the trace contains [Activity]s that are not in the key.
+    pub fn trace_to_trace_of_labels(&self, trace: &[Activity]) -> Vec<&str> {
+        trace
+            .iter()
+            .map(|activity| self.activity_to_label(activity))
             .collect()
     }
 
+    /// Given a set of traces of [Activity]s, returns a set of traces of activity labels.
+    ///
+    /// May panic if the trace contains [Activity]s that are not in the key.
+    #[deprecated(note = "Use `set_of_traces_to_set_of_label_traces` instead.")]
+    pub fn deprocess_set(&'a self, set: &HashSet<Vec<Activity>>) -> HashSet<Vec<&'a str>> {
+        set.iter()
+            .map(|trace| self.trace_to_trace_of_labels(trace))
+            .collect()
+    }
+
+    /// Given a set of traces of [Activity]s, returns a set of traces of activity labels.
+    ///
+    /// May panic if the trace contains [Activity]s that are not in the key.
+    pub fn set_of_traces_to_set_of_label_traces(
+        &'a self,
+        set: &HashSet<Vec<Activity>>,
+    ) -> HashSet<Vec<&'a str>> {
+        set.iter()
+            .map(|trace| self.trace_to_trace_of_labels(trace))
+            .collect()
+    }
+
+    /// Given an [Activity], returns its label.
+    ///
+    /// May panic if the [Activity] is not in the key.
+    #[deprecated(note = "Use `activity_to_label` instead.")]
     pub fn deprocess_activity(&self, activity: &Activity) -> &str {
         self.activity_to_label(activity)
     }
 
-    #[cfg(any(test, feature = "testactivities"))]
+    /// Verify that an [Activity] belongs to this key.
+    #[cfg(any(test, doctest, feature = "testactivities"))]
     pub fn assert_activity_is_of_key(&self, activity: &Activity) {
         assert!(
             self.uuid == activity.activity_key_uuid,
@@ -328,11 +317,11 @@ mod tests {
         let key1 = ActivityKey::default();
         let mut key2 = ActivityKey::default();
         let a2 = key2.process_activity("a");
-        key1.deprocess_activity(&a2);
+        key1.activity_to_label(&a2);
     }
 
     #[test]
-    #[should_panic(expected = "cannot compare activities of different activity keys")]
+    #[should_panic(expected = "Cannot compare activities of different activity keys.")]
     fn activity_key_equal() {
         let mut key1 = ActivityKey::default();
         let mut key2 = ActivityKey::default();
@@ -357,7 +346,7 @@ mod tests {
         let trace = activity_key.process_trace_ref(&vec!["a", "b", "c"]);
         let mut set = HashSet::new();
         set.insert(trace);
-        activity_key.deprocess_set(&set);
+        activity_key.set_of_traces_to_set_of_label_traces(&set);
         activity_key.to_string();
     }
 
