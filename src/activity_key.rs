@@ -2,7 +2,10 @@ use crate::Activity;
 use fnv::FnvBuildHasher;
 use std::{
     borrow::Borrow,
-    collections::{HashMap, HashSet, hash_map::Iter},
+    collections::{
+        HashMap, HashSet,
+        hash_map::{Entry, Iter},
+    },
     fmt::{Debug, Display},
 };
 
@@ -285,12 +288,52 @@ impl<'a> ActivityKey {
             .collect()
     }
 
-    /// Given an [Activity], returns its label.
+    /// Replaces an activity label with the given label, and returns the old label.
     ///
-    /// May panic if the [Activity] is not in the key.
-    #[deprecated(note = "Use `activity_to_label` instead.")]
-    pub fn deprocess_activity(&self, activity: &Activity) -> &str {
-        self.activity_to_label(activity)
+    /// Return an error if the activity was not yet in the key, or if the new label is already in the key.
+    /// May panic in test mode if the activity is not from this key.
+    ///
+    /// The [ActivityKey] remains untouched if an error is returned.
+    pub fn replace_label(
+        &mut self,
+        activity: Activity,
+        mut label: String,
+    ) -> Result<String, String> {
+        #[cfg(any(test, doctest, feature = "testactivities"))]
+        assert!(
+            self.uuid == activity.activity_key_uuid,
+            "Activity is of a different activity key."
+        );
+
+        //check whether the activity was defined
+        if activity.id >= self.len() {
+            return Err(format!(
+                "Activity {} does not exist in this key.",
+                activity.id
+            ));
+        }
+
+        //check that the new label was not in the key yet, and add it if not.
+        match self.name2activity.entry(label.clone()) {
+            Entry::Occupied(entry) => {
+                return Err(format!(
+                    "Label `{}` was already in the ActivityKey.",
+                    entry.key()
+                ));
+            }
+            Entry::Vacant(vacant_entry) => {
+                vacant_entry.insert(activity);
+            }
+        }
+
+        //remove the old label
+        self.name2activity.remove(&self.activity2name[activity.id]);
+
+        //swap the old and the new new label in the activity -> name map.
+        std::mem::swap(&mut self.activity2name[activity.id], &mut label);
+
+        //return the old label
+        Ok(label)
     }
 
     /// Verify that an [Activity] belongs to this key.
