@@ -419,4 +419,14 @@ mod tests {
         let a2 = activity_key2.label_to_activity("a");
         let _ = a1.partial_cmp(&a2);
     }
+
+    #[test]
+    fn replace_label() {
+        let mut key = ActivityKey::default();
+        let a = key.label_to_activity("a");
+
+        key.replace_label(a, "b".to_string()).unwrap();
+
+        assert_eq!(key.labels().collect::<Vec<_>>(), vec!["b"]);
+    }
 }
